@@ -4,52 +4,35 @@ export interface User {
     token: string;
 }
 
-export interface ValidationError {
-    errors: {
-        [key: string]: {
-            name: string;
-            message: string;
-        }
-    },
-    message: string;
-    name: string;
-    _message: string;
-}
-
-export interface GlobalError {
-    error: string;
-}
-
-export interface RegisterMutation {
-    username: string;
-    password: string;
-    confirmPassword: string;
-}
-
-export interface LoginMutation {
-    username: string;
-    password: string;
-}
-
-export interface Product {
+export interface Post {
     _id: string;
-    category: Category;
+    author: {
+        _id: string;
+        username: string;
+    };
     title: string;
-    description: string;
-    price: number;
-    images: string[];
+    description: string | null;
+    image: string | null;
+    createdAt: string;
 }
 
-export interface ProductMutation  {
-    category: string;
+export interface PostMutation {
     title: string;
     description: string;
-    price: string;
-    images: FileList | null;
+    image: File | null;
 }
 
-export interface Category {
-    _id: number;
-    title: string;
-    description: string;
+export interface Comment {
+    _id: string;
+    author: {
+        _id: string;
+        username: string;
+    };
+    post: string;
+    text: string;
+}
+
+export interface CommentMutation {
+    post: string;
+    text: string;
 }
