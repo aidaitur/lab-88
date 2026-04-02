@@ -1,9 +1,9 @@
-import {combineReducers, configureStore} from "@reduxjs/toolkit";
-import {productsReducer} from "../features/products/store/productsSlice.ts";
-import {categoriesReducer} from "../features/categories/store/categoriesSlice.ts";
-import {usersReducer} from "../features/users/usersSlice.ts";
+import { combineReducers, configureStore } from "@reduxjs/toolkit";
+import { usersReducer } from "../features/users/usersSlice.ts";
+import { postsReducer } from "../features/posts/postsSlice.ts";
+import { commentsReducer } from "../features/comments/commentsSlice.ts";
 import storage from "redux-persist/lib/storage";
-import { FLUSH, PAUSE, PERSIST, persistReducer, persistStore, PURGE, REGISTER, REHYDRATE } from 'redux-persist';
+import { persistReducer, persistStore, FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER } from 'redux-persist';
 
 const userPersistConfig = {
     key: 'store:users',
@@ -13,10 +13,9 @@ const userPersistConfig = {
 
 const rootReducer = combineReducers({
     users: persistReducer(userPersistConfig, usersReducer),
-    products: productsReducer,
-    categories: categoriesReducer,
+    posts: postsReducer,
+    comments: commentsReducer,
 });
-
 
 export const store = configureStore({
     reducer: rootReducer,
