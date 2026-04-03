@@ -1,98 +1,89 @@
-import mongoose, {HydratedDocument, Model, Document} from "mongoose";
-import {UserFields} from "../types";
-import jwt from 'jsonwebtoken';
+import mongoose, { Model, Document,  } from "mongoose";
+import { UserFields } from "../types";
+import jwt from "jsonwebtoken";
 import config from "../config";
 import argon2 from "argon2";
 
-
-interface UserMethods {
-    checkPassword: (password: string) => Promise<boolean>;
-    generateAuthToken: () => void;
+export interface UserMethods {
+    checkPassword(password: string): Promise<boolean>;
+    generateAuthToken(): void;
 }
 
-interface UserVirtuals {
+export interface UserDoc extends Document, UserFields, UserMethods {
     confirmPassword: string;
 }
 
 type UserModel = Model<UserFields, {}, UserMethods>;
 
-const UserSchema = new mongoose.Schema<
-    HydratedDocument<UserFields>,
-    UserModel,
-    UserMethods,
-    {}, UserVirtuals>({
+const UserSchema = new mongoose.Schema<UserFields, UserModel, UserMethods>({
     username: {
         type: String,
         required: true,
-        unique: true,
+        unique: true
     },
     password: {
         type: String,
-        required: true,
+        required: true
     },
     token: {
-        type: String,
-    }
-}, {
-    virtuals: {
-        confirmPassword: {
-            get() {
-                return this.__confirmPassword
-            },
-            set(confirmPassword: string) {
-                this.__confirmPassword = confirmPassword;
-            }
-        }
+        type: String
     }
 });
 
-UserSchema.path('username').validate({
-    validator: async function (this: Document, value: string) {
-        if (!this.isModified('username')) return true;
+UserSchema.virtual("confirmPassword")
+    .get(function (this: any) {
+        return this._tempConfirmPassword;
+    })
+    .set(function (this: any, value: string) {
+        this._tempConfirmPassword = value;
+    });
 
-        const user = await User.findOne({ username: value });
-        return !user;
-    },
-    message: 'Username already exists. Please choose another one.'
+UserSchema.path("password").validate(function (this: any, value: string) {
+    if (!this.isModified("password")) return true;
+
+    if (value !== this.confirmPassword) {
+        this.invalidate("confirmPassword", "Passwords do not match");
+        return false;
+    }
+    return true;
 });
 
-UserSchema.methods.generateAuthToken = function () {
-    this.token = jwt.sign({_id: this._id}, config.jwtSecret, {expiresIn: '30d'});
+UserSchema.path("username").validate(async function (this: any, value: string) {
+    if (!this.isModified("username")) return true;
+    const user = await mongoose.model("User").findOne({ username: value });
+    return !user;
+}, "Username already exists");
+
+UserSchema.methods.generateAuthToken = function (this: any) {
+    this.token = jwt.sign({ _id: this._id }, config.jwtSecret, { expiresIn: "30d" });
 };
 
-UserSchema.methods.checkPassword = function (password: string) {
+UserSchema.methods.checkPassword = function (this: any, password: string) {
     return argon2.verify(this.password, password);
 };
 
-UserSchema.path('password').validate(function (currentPassword: string){
-    if (!this.isModified('password')) return;
-
-    if (currentPassword !== this.confirmPassword)  {
-        this.invalidate('confirmPassword', 'Passwords do not match');
-        this.invalidate('password', 'Passwords do not match');
-    }
-});
-
-UserSchema.pre('save', async function () {
-    if (!this.isModified('password')) return;
-
+UserSchema.pre("save", async function (this: any, next) {
+    if (!this.isModified("password")) return next();
     try {
         this.password = await argon2.hash(this.password, {
             type: argon2.argon2id,
             memoryCost: 2 ** 16,
-            timeCost: 3,
+            timeCost: 3
         });
+        next();
     } catch (e) {
-        throw new Error('Error hashing password');
+        next(e as Error);
     }
 });
 
-UserSchema.set('toJSON', {
-    transform: (_doc, ret, _options) => {
-        const { password, token, ...rest } = ret;
-        return rest;
+UserSchema.set("toJSON", {
+    transform: (_doc, ret) => {
+        delete ret.password;
+        delete ret.token;
+        return ret;
     }
 });
 
-const User = mongoose.model('User', UserSchema);
+const User = mongoose.model<UserFields, UserModel>("User", UserSchema);
+
 export default User;

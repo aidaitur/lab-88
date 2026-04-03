@@ -6,7 +6,7 @@ import { promises as fs } from 'fs';
 
 const imageStorage = multer.diskStorage({
     destination: async (_req, _file, cb) => {
-        const destDir = path.join(config.publicPath, 'images');
+        const destDir = path.join(config.publicPath, 'fixtures');
         await fs.mkdir(destDir, { recursive: true });
         cb(null, destDir);
     },
