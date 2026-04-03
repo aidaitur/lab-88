@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction, RequestHandler } from "express";
-import User from "../models/User";
 import { HydratedDocument } from "mongoose";
 import { UserFields } from "../types";
+import User from "../models/User";
 
 export interface RequestWithUser extends Request {
     user: HydratedDocument<UserFields>;
